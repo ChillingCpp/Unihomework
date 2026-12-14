@@ -1,8 +1,6 @@
-"""Máy chủ nhận và gửi file qua socket TCP.
+"""Máy chủ gửi nhận file qua socket TCP.
 
-Chạy:
-    python server.py
-    python server.py --host 0.0.0.0 --port 5000 --dir server_files
+Chạy: python server.py [--host 0.0.0.0] [--port 5000] [--dir server_files]
 """
 
 import argparse
@@ -13,18 +11,43 @@ import threading
 from protocol import CHUNK_SIZE, MAX_FILE_SIZE, safe_name, send_line
 
 
-def list_files(folder):
-    """Trả về danh sách (tên, kích thước) của các file thường trong thư mục."""
-    files = []
-    for name in sorted(os.listdir(folder)):
-        path = os.path.join(folder, name)
-        if os.path.isfile(path):
-            files.append((name, os.path.getsize(path)))
-    return files
+def handle(conn, addr, folder):
+    """Phục vụ một kết nối: LIST, UPLOAD, DOWNLOAD, QUIT."""
+    try:
+        with conn, conn.makefile("rb") as reader:
+            for raw in reader:
+                command, _, rest = raw.decode("utf-8", "replace").strip().partition(" ")
+                command, rest = command.upper(), rest.strip()
+
+                if command == "LIST":
+                    files = []
+                    for name in sorted(os.listdir(folder)):
+                        path = os.path.join(folder, name)
+                        if os.path.isfile(path):
+                            files.append((name, os.path.getsize(path)))
+                    send_line(conn, f"OK {len(files)}")
+                    for name, size in files:
+                        send_line(conn, f"FILE {name} {size}")
+
+                elif command == "UPLOAD":
+                    upload(conn, reader, folder, rest)
+
+                elif command == "DOWNLOAD":
+                    download(conn, folder, rest)
+
+                elif command == "QUIT":
+                    send_line(conn, "BYE")
+                    break
+
+                elif command:
+                    send_line(conn, "ERR lệnh không được hỗ trợ")
+
+    except Exception as exc:
+        print(f"[{addr[0]}:{addr[1]}] {exc}", flush=True)
 
 
 def upload(conn, reader, folder, rest):
-    """Nhận một file do máy khách gửi lên, ghi vào file tạm rồi đổi tên."""
+    """Nhận file vào <tên>.part, xong thì đổi thành tên thật."""
     name, _, size = rest.rpartition(" ")
     try:
         name = safe_name(name)
@@ -38,15 +61,13 @@ def upload(conn, reader, folder, rest):
     temp = target + ".part"
     try:
         with open(temp, "wb") as out:
-            # Chỉ báo READY sau khi mở được file, để máy khách không gửi vô ích.
-            send_line(conn, "READY")
-            left = size
-            while left:
-                chunk = reader.read(min(CHUNK_SIZE, left))
+            send_line(conn, "READY")          # chỉ báo sau khi mở được file
+            while size:
+                chunk = reader.read1(min(CHUNK_SIZE, size))
                 if not chunk:
-                    raise ConnectionError("kết nối bị đóng khi đang nhận file")
+                    raise ConnectionError("kết nối đóng giữa file")
                 out.write(chunk)
-                left -= len(chunk)
+                size -= len(chunk)
         os.replace(temp, target)
         send_line(conn, "OK")
     except BaseException:
@@ -58,11 +79,9 @@ def upload(conn, reader, folder, rest):
 def download(conn, folder, name):
     """Gửi một file cho máy khách."""
     try:
-        name = safe_name(name)
+        path = os.path.join(folder, safe_name(name))
     except ValueError:
         return send_line(conn, "ERR tên file không hợp lệ")
-
-    path = os.path.join(folder, name)
     if not os.path.isfile(path):
         return send_line(conn, "ERR không tìm thấy file trên máy chủ")
 
@@ -72,45 +91,11 @@ def download(conn, folder, name):
             conn.sendall(chunk)
 
 
-def handle(conn, folder):
-    """Phục vụ một kết nối cho đến khi máy khách đóng hoặc gửi QUIT."""
-    reader = conn.makefile("rb")
-    try:
-        for raw in reader:
-            command, _, rest = raw.decode("utf-8", "replace").strip().partition(" ")
-            command = command.upper()
-            if command == "LIST":
-                files = list_files(folder)
-                send_line(conn, f"OK {len(files)}")
-                for name, size in files:
-                    send_line(conn, f"FILE {name} {size}")
-            elif command == "UPLOAD":
-                upload(conn, reader, folder, rest.strip())
-            elif command == "DOWNLOAD":
-                download(conn, folder, rest.strip())
-            elif command == "QUIT":
-                send_line(conn, "BYE")
-                break
-            elif command:
-                send_line(conn, "ERR lệnh không được hỗ trợ")
-    finally:
-        reader.close()
-
-
-def serve(conn, addr, folder):
-    """Chạy trong một luồng riêng cho mỗi kết nối."""
-    try:
-        with conn:
-            handle(conn, folder)
-    except Exception as exc:
-        print(f"[{addr[0]}:{addr[1]}] {exc}", flush=True)
-
-
 def main():
     parser = argparse.ArgumentParser(description="Máy chủ trao đổi file qua socket TCP")
-    parser.add_argument("--host", default="0.0.0.0", help="địa chỉ lắng nghe")
-    parser.add_argument("--port", type=int, default=5000, help="cổng lắng nghe")
-    parser.add_argument("--dir", default="server_files", help="thư mục lưu file")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=5000)
+    parser.add_argument("--dir", default="server_files")
     args = parser.parse_args()
 
     folder = os.path.abspath(args.dir)
@@ -120,16 +105,11 @@ def main():
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server.bind((args.host, args.port))
         server.listen(5)
-        print(
-            f"Máy chủ đang nghe tại {args.host}:{args.port}, thư mục: {folder}",
-            flush=True,
-        )
+        print(f"Máy chủ nghe tại {args.host}:{args.port}, thư mục: {folder}", flush=True)
         try:
             while True:
                 conn, addr = server.accept()
-                threading.Thread(
-                    target=serve, args=(conn, addr, folder), daemon=True
-                ).start()
+                threading.Thread(target=handle, args=(conn, addr, folder), daemon=True).start()
         except KeyboardInterrupt:
             print("Dừng máy chủ", flush=True)
 
