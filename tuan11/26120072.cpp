@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 // nhap so luong phan tu
 // nhap tung node
 // xuat phan so
@@ -20,8 +21,9 @@ struct List{
 void addhead(List &l, Phanso& val);
 void addTail(List &l, Phanso& val);
 
+Node* find(List& l, int id);
 void print(List &l);
-void insert(List &l, int id); // insert at pos id, after id - 1
+void insert(List &l, int id, Phanso& val); // insert at pos id, after id - 1
 void rem(List &l, int id); // remove pos id, after id - 1
 void kill(List &l);
 
@@ -53,10 +55,46 @@ void addTail(List &l, Phanso& val)
     l.tail = cur;
     l.n++;
 }
-void print(List &l)
+void print(List &l){
+    for (Node* p = l.head; p; p = p->next)
+        printf("%d / %d\n", p->val.t, p->val.m);
+}
+void insert(List& l, int id, Phanso& val){
+    if (id < 0 || id > l.n) return;
+    if (id == 0){
+        addhead(l, val);
+        return;
+    }
+    if (id == l.n){
+        addTail(l, val);
+        return;
+    }
+    Node* p = find(l, id-1);
+    Node* cur = (Node*) malloc(sizeof(Node));
+    cur->val = val;
+    cur->next = p->next;
+    p->next = cur;
+}
+void rem(List& l, int id){
+    if (id < 0 || id >= l.n) return;
+    if (id == 0){
+        Node* tmp = l.head;
+        l.head = tmp->next;
+        free(tmp);
+        tmp = nullptr;
+        return;
+    }
+    Node* p = find(l, id-1);
+    free(p->next);
+    p->next = nullptr;
+}
+void kill(List& l)
 {
-    for (int i = 0, Node* p = l.head; i < n; p = p->next, ++i)
-        printf("%d %d", p->val.t, p->val.m);
+    for (Node* prev = l.head, *cur = l.head->next; cur; prev = cur, cur = cur->next)
+    {
+        free(prev);
+        prev = nullptr;
+    }
 }
 int main(){
     List l{0, nullptr, nullptr};
@@ -71,7 +109,7 @@ int main(){
         addTail(l, v);
     }
 
-    printf("in day phan so")
+    printf("in day phan so");
     print(l);
     
     printf("nhap mot phan so de chen cuoi hang");
@@ -80,18 +118,18 @@ int main(){
     addhead(l, v);
     print(l);
 
-    printf("nhap vi tri de chen phan so truoc do")
+    printf("nhap vi tri de chen phan so da nhap truoc do");
     int i;
     scanf("%d", &i);
-    insert(l, i);
+    insert(l, i, v);
     print(l);
 
-    printf("nhap vi tri de xoa phan so");
+    printf("nhap vi tri de xoa mot phan so");
     scanf("%d", &i);
-    remove(l, i);
+    rem(l, i);
     print(l);
 
-    printf("huy phan so");
+    printf("huy danh sach phan so, ket thuc chuong trinh");
     kill(l);
 
 }
