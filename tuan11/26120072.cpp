@@ -25,6 +25,8 @@ void print(List &l);
 bool insert(List &l, int id, Phanso& val); // insert at pos id, after id - 1
 bool rem(List &l, int id); // remove pos id, after id - 1
 void kill(List &l);
+void inpP(Phanso& v);
+void inpI(int &v, bool sz = false);
 
 void inpP(Phanso& v){
     int c = scanf("%d%d", &v.t, &v.m);
