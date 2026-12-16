@@ -15,121 +15,176 @@ struct Node{
     Node* next;
 };
 struct List{
-    int n;
     Node *head, *tail;
 };
-void addhead(List &l, Phanso& val);
-void addTail(List &l, Phanso& val);
+bool addhead(List &l, Phanso& val);
+bool addTail(List &l, Phanso& val);
 
 Node* find(List& l, int id);
 void print(List &l);
-void insert(List &l, int id, Phanso& val); // insert at pos id, after id - 1
-void rem(List &l, int id); // remove pos id, after id - 1
+bool insert(List &l, int id, Phanso& val); // insert at pos id, after id - 1
+bool rem(List &l, int id); // remove pos id, after id - 1
 void kill(List &l);
 
-
-void addhead(List &l, Phanso& val)
+void inpP(Phanso& v){
+    int c = scanf("%d%d", &v.t, &v.m);
+    while (c != EOF && (c < 2 || v.m == 0)){
+        for (int d = getchar(); d != EOF && d != '\n'; d = getchar()) ;
+        printf("\nnhap lai phan so ( mau so khac 0 ) : ");
+        c = scanf("%d%d", &v.t, &v.m);
+    }
+    for (int d = getchar(); d != EOF && d != '\n'; d = getchar()) ;
+}
+void inpI(int &v, bool sz = false)
+{
+    int c = scanf("%d", &v);
+    while (c != EOF && (c < 1 || (sz && v <= 0))){
+        for (int d = getchar(); d != EOF && d != '\n'; d = getchar()) ;
+        printf("\nnhap lai gia tri : ");
+        c = scanf("%d", &v);
+    }
+    for (int d = getchar(); d != EOF && d != '\n'; d = getchar()) ;
+}
+bool addhead(List &l, Phanso& val)
 {
     Node* cur = (Node*) malloc(sizeof(Node));
-    if (!cur) return;
+    if (!cur) return false;
+    cur->val = val;
+    cur->next = nullptr;
     if (!l.head) {
         l.head = cur;
         l.tail = cur;
-        return;
+        return true;
     }
-    cur->val = val;
     cur->next = l.head;
     l.head = cur;
-    l.n++;
+    return true;
 }
-void addTail(List &l, Phanso& val)
+bool addTail(List &l, Phanso& val)
 {
     Node* cur = (Node*) malloc(sizeof(Node));
-    if (!cur) return;
+    if (!cur) return false;
+    cur->val = val;
+    cur->next = nullptr;
     if (!l.head) {
         l.head = cur;
         l.tail = cur;
-        return;
+        return true;
     }
     l.tail->next = cur;
     l.tail = cur;
-    l.n++;
+    return true;
+}
+Node *find(List& l,int id){
+    for (Node* p = l.head; p; p= p->next, id--) if (id == 0) return p;
+    return nullptr;
 }
 void print(List &l){
+    if (!l.head) 
+    {
+        printf("danh sach rong\n");
+        return;
+    }
     for (Node* p = l.head; p; p = p->next)
         printf("%d / %d\n", p->val.t, p->val.m);
 }
-void insert(List& l, int id, Phanso& val){
-    if (id < 0 || id > l.n) return;
-    if (id == 0){
-        addhead(l, val);
-        return;
-    }
-    if (id == l.n){
-        addTail(l, val);
-        return;
-    }
+bool insert(List& l, int id, Phanso& val){
+    if (id <= 0)
+        return addhead(l, val);
     Node* p = find(l, id-1);
+    if (!p || p == l.tail)
+        return addTail(l, val);
+    
     Node* cur = (Node*) malloc(sizeof(Node));
+    if (!cur) return false;
     cur->val = val;
     cur->next = p->next;
     p->next = cur;
+    return true;
 }
-void rem(List& l, int id){
-    if (id < 0 || id >= l.n) return;
+bool rem(List& l, int id){
+    if (id < 0) return false;
     if (id == 0){
+        if (!l.head) return false;
+        if (l.head == l.tail){
+            free(l.head);
+            l.head = l.tail = nullptr;
+            return true;
+        }
         Node* tmp = l.head;
         l.head = tmp->next;
         free(tmp);
         tmp = nullptr;
-        return;
+        return true;
     }
     Node* p = find(l, id-1);
-    free(p->next);
-    p->next = nullptr;
+    if (!p) return false;
+    Node* tmp = p->next;
+    if (!tmp) return false;
+    if (!tmp->next) l.tail = p;
+    p->next = tmp->next;
+    free(tmp);
+    tmp = nullptr;
+    return true;
 }
 void kill(List& l)
 {
-    for (Node* prev = l.head, *cur = l.head->next; cur; prev = cur, cur = cur->next)
+    if (!l.head) return;
+    for (Node* prev = l.head, *cur = l.head->next; 1; prev = cur, cur = cur->next)
     {
         free(prev);
         prev = nullptr;
+        if (!cur) {
+             l.head = l.tail = nullptr;
+             return;
+        }
     }
+   
 }
 int main(){
-    List l{0, nullptr, nullptr};
+    List l{nullptr, nullptr};
 
     int n = 0;
-    printf("nhap so luong phan so muon nhap");
-    scanf("%d", &n);
+    printf("nhap so luong phan so muon nhap : ");
+    inpI(n, true);
     for (int i= 0; i < n; ++i){
-        printf("nhap phan so thu %d ", n);
+        printf("nhap phan so thu %d (tu so va mau so cach nhau mot khoang trang, mau so khac 0) : ", i+1);
         Phanso v;
-        scanf("%d%d", &v.t, &v.m);
-        addTail(l, v);
+        inpP(v);
+        if (!addTail(l, v))
+            printf("chen phan so that bai\n");
     }
 
-    printf("in day phan so");
+    printf("in day phan so\n");
     print(l);
     
-    printf("nhap mot phan so de chen cuoi hang");
+    printf("nhap mot phan so de chen cuoi hang : ");
     Phanso v;
-    scanf("%d%d", &v.t, &v.m);
-    addhead(l, v);
+    inpP(v);
+    if (addTail(l, v))
+        printf("chen cuoi hang thanh cong phan so\n");
+    else 
+        printf("chen cuoi hang phan so that bai\n");
     print(l);
 
-    printf("nhap vi tri de chen phan so da nhap truoc do");
+    printf("nhap vi tri de chen phan so duoc them truoc do : ");
     int i;
-    scanf("%d", &i);
-    insert(l, i, v);
+    inpI(i);
+    if (insert(l, i, v)) 
+        printf("chen thanh cong phan so\n");
+    else 
+        printf("chen phan so that bai\n");
     print(l);
 
-    printf("nhap vi tri de xoa mot phan so");
-    scanf("%d", &i);
-    rem(l, i);
+    printf("nhap vi tri de xoa phan so : ");
+    inpI(i);
+    if (rem(l, i)) 
+        printf("xoa thanh cong phan so\n");
+    else 
+        printf("xoa phan so that bai\n");
     print(l);
 
-    printf("huy danh sach phan so, ket thuc chuong trinh");
+    printf("huy danh sach phan so\n");
     kill(l);
-
+    return 0;
 }
