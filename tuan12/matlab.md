@@ -29,7 +29,7 @@
 
 - so sánh không bằng : a ~= b
 
-- plot(f1, x1, f2, x2,....);
+- plot(x1, f1(x1), x2, f2(x2),....);
 
 - double()
 - string()
