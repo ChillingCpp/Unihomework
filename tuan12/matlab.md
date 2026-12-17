@@ -70,10 +70,15 @@ I = symsum(subs(f, x, a + (k-1) * dx), k, 1, n) * dx; // xấp xỉ riemann trá
 f = sin(x);
 T = taylor(f, x, 'ExpansionPoint', a, 'Order', n + 1); // taylor bậc n tại tâm a của f(x)
 
+
+nf = matlabFunction(f, 'Vars', x); // chuyển hàm symbolic thành hàm matlab, sử dụng với plot và vector x
+
 x = 0:0.01:20
 g = @(x) 3.*x + 2;
+
 plot(g, x);
 hold on
+plot(nf, x);
 fplot(f, [-20 20]) // vẽ hàm symbolic f(x) từ [-20 20]
 hold on
 fplot(f, [-20 20]) // vẽ thêm hàm symbolic f(x) từ [-20 20]
