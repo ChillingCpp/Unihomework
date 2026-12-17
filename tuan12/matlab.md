@@ -76,9 +76,8 @@ nf = matlabFunction(f, 'Vars', x); // chuyển hàm symbolic thành hàm matlab,
 x = 0:0.01:20
 g = @(x) 3.*x + 2;
 
-plot(g, x);
+plot(x, g(x), x, nf(x))
 hold on
-plot(nf, x);
 fplot(f, [-20 20]) // vẽ hàm symbolic f(x) từ [-20 20]
 hold on
 fplot(f, [-20 20]) // vẽ thêm hàm symbolic f(x) từ [-20 20]
