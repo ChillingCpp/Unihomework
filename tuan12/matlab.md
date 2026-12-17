@@ -83,6 +83,7 @@ hold on
 fplot(f, [-20 20]) // vẽ thêm hàm symbolic f(x) từ [-20 20]
 xlabel('x')
 ylabel('f(x)')
+ylim([-20 20])
 title('du ma may')
 legend('dsf', 'dfs')
 grid on
