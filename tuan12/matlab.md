@@ -43,8 +43,9 @@
 
 ## symbolic
 
-- syms x k ....
+- syms x k .... g(x)
 - f = 2 * x
+- g(x) = 3^x /// trick khai báo như hàm số
 - f = piecewise(cond1, f1, cond2, f2);
 - subs(f, x, 2) // tính f(2)
 
